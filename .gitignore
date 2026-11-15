@@ -1,0 +1,9 @@
+.build/
+dist/
+.swiftpm/
+*.xcodeproj/
+.DS_Store
+
+# Private working notes (kept locally, not published)
+DECISIONS.md
+ESSAIS.md

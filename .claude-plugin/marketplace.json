@@ -1,0 +1,12 @@
+{
+  "name": "claude-doesnt-sleep",
+  "description": "Keep a Mac awake with the lid closed while Claude Code works.",
+  "owner": { "name": "tomFregonese" },
+  "plugins": [
+    {
+      "name": "claude-doesnt-sleep",
+      "description": "Reports Claude Code activity to the Claude Doesn't Sleep menu bar app.",
+      "source": "./plugin"
+    }
+  ]
+}

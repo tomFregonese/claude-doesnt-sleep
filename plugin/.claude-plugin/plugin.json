@@ -1,0 +1,8 @@
+{
+  "name": "claude-doesnt-sleep",
+  "description": "Reports Claude Code activity to the Claude Doesn't Sleep menu bar app, which keeps the Mac awake with the lid closed while Claude works.",
+  "version": "0.1.0",
+  "author": { "name": "tomFregonese" },
+  "homepage": "https://github.com/tomFregonese/claude-doesnt-sleep",
+  "license": "MIT"
+}

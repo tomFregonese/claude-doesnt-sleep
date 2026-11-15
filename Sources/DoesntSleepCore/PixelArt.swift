@@ -1,0 +1,65 @@
+import Foundation
+
+/// The menu bar character, drawn on a 16×16 grid. This file is the only place the artwork lives,
+/// so it can be swapped without touching anything else.
+public enum PixelArt {
+    public static let gridSize = 16
+
+    public enum Ink: Sendable {
+        case body, eye, cup, coffee, steam, zzz, bang
+        /// Holes are left transparent in the monochrome (template) image.
+        public var isHole: Bool { self == .eye }
+
+        /// Colour (sRGB, 0...1) for the coloured renderings: the open menu and the app icon.
+        public var rgb: (red: Double, green: Double, blue: Double) {
+            switch self {
+            case .body: return (0.80, 0.48, 0.35)      // #cc7a5a
+            case .eye: return (0, 0, 0)
+            case .cup: return (0.96, 0.95, 0.92)
+            case .coffee: return (0.42, 0.24, 0.15)
+            case .steam: return (0.60, 0.63, 0.65)
+            case .zzz: return (0.49, 0.54, 0.65)
+            case .bang: return (0.82, 0.27, 0.23)
+            }
+        }
+    }
+
+    public struct Pixel: Hashable, Sendable {
+        public let x: Int, y: Int
+    }
+
+    public static func pixels(_ kind: IconKind) -> [Pixel: Ink] {
+        var g: [Pixel: Ink] = [:]
+        func rect(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ ink: Ink) {
+            for i in x..<(x + w) { for j in y..<(y + h) { g[Pixel(x: i, y: j)] = ink } }
+        }
+        func px(_ x: Int, _ y: Int, _ ink: Ink) { g[Pixel(x: x, y: y)] = ink }
+
+        // Body, arms, four legs.
+        rect(2, 5, 8, 6, .body)
+        rect(0, 7, 2, 2, .body)
+        rect(10, 7, 2, 2, .body)
+        for x in [2, 4, 7, 9] { rect(x, 11, 1, 2, .body) }
+
+        switch kind {
+        case .cupSteaming:
+            px(3, 6, .eye); px(8, 6, .eye)
+            rect(12, 6, 3, 4, .cup)                                   // mug in hand, steaming
+            rect(12, 6, 3, 1, .coffee)
+            px(13, 4, .steam); px(14, 3, .steam); px(13, 2, .steam)
+        case .cupStill:
+            px(4, 7, .eye); px(9, 7, .eye)                            // looking down at the mug
+            rect(12, 10, 3, 3, .cup)                                  // mug put down on the floor
+            rect(12, 10, 3, 1, .coffee)
+        case .sleeping:
+            rect(3, 7, 2, 1, .eye); rect(7, 7, 2, 1, .eye)          // closed eyes
+            rect(11, 0, 4, 1, .zzz); px(13, 1, .zzz); px(12, 2, .zzz); rect(11, 3, 4, 1, .zzz)
+        case .dead:
+            for x0 in [2, 7] {                                        // X eyes
+                for (dx, dy) in [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)] { px(x0 + dx, 6 + dy, .eye) }
+            }
+            rect(13, 1, 2, 4, .bang); rect(13, 6, 2, 2, .bang)      // "!"
+        }
+        return g
+    }
+}
