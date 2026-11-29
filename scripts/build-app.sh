@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.1.1}"
 BUNDLE_ID="io.github.tomfregonese.claude-doesnt-sleep"
 APP="dist/Claude Doesn't Sleep.app"
 

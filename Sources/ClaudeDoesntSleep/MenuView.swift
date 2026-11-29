@@ -122,7 +122,7 @@ struct MenuView: View {
         case .privilegedCommandFailed: return "Cannot change the sleep setting: the sudo rule is missing or broken."
         case .sleepDisabledMismatch: return "The sleep setting did not take the expected value."
         case .sleepDisabledSetElsewhere: return "Sleep was already disabled by something else; leaving it alone."
-        case .claudeHooksNotDetected: return "Claude Code plugin not detected: install it with /plugin."
+        case .claudeHooksNotDetected: return "Claude Code plugin not seen yet: install it with /plugin, then send Claude a message."
         }
     }
 
@@ -132,7 +132,7 @@ struct MenuView: View {
     }
 
     private var hookText: String {
-        guard let t = c.snapshot.lastHook else { return "Claude Code plugin: not seen yet" }
+        guard let t = c.snapshot.lastHook else { return "Claude Code plugin: not seen yet (it shows up after your next message to Claude)" }
         return "Claude Code plugin: last seen \(t.formatted(.relative(presentation: .named)))"
     }
 
