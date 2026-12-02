@@ -8,8 +8,8 @@ final class PolicyTests: XCTestCase {
     func inputs(armed: Bool = true, minutesAfterArming: Double = 0, lidOpen: Bool = false,
                 sessions: [SessionActivity] = [], onAC: Bool = true, battery: Int? = 80,
                 thermal: ThermalLevel = .nominal, latched: Bool = false,
-                faults: Set<Fault> = []) -> Inputs {
-        Inputs(armed: armed, now: t0.addingTimeInterval(minutesAfterArming * 60), idleWindow: window,
+                faults: Set<Fault> = [], idleWindow: TimeInterval?? = nil) -> Inputs {
+        Inputs(armed: armed, now: t0.addingTimeInterval(minutesAfterArming * 60), idleWindow: idleWindow ?? window,
                batteryFloor: 20, lastUserActivity: armed ? t0 : nil, lidOpen: lidOpen,
                sessions: sessions, onAC: onAC, batteryPercent: battery, thermal: thermal,
                batteryLatched: latched, faults: faults)
@@ -103,6 +103,53 @@ final class PolicyTests: XCTestCase {
         XCTAssertTrue(Policy.decide(i).wantSleepDisabled)
         i.lidOpen = false
         XCTAssertTrue(Policy.decide(i).wantSleepDisabled)  // armed 5 min ago counts as a sign of life
+    }
+
+    // MARK: battery and AC settings
+
+    func testNoIdleLimitHoldsWhileArmed() {
+        let d = Policy.decide(inputs(minutesAfterArming: 600, idleWindow: .some(nil)))
+        XCTAssertTrue(d.wantSleepDisabled)
+        XCTAssertEqual(d.status, .holding(.noIdleLimit))
+        XCTAssertNil(d.deadline)
+        XCTAssertEqual(d.status.icon, .cupSteaming)
+    }
+
+    func testNoIdleLimitIsStillCutByMaxUnattended() {
+        var i = inputs(minutesAfterArming: 121, idleWindow: .some(nil))
+        i.maxUnattended = 2 * 3600
+        let d = Policy.decide(i)
+        XCTAssertFalse(d.wantSleepDisabled)
+        XCTAssertEqual(d.status, .limitReached)
+    }
+
+    func testUnpluggingAppliesTheBatteryWindowAtOnce() {
+        let p = PowerProfile(idleMinutesBattery: 30, idleMinutesAC: PowerProfile.noLimit, maxHoursBattery: 2, maxHoursAC: PowerProfile.noLimit)
+        func at(onAC: Bool) -> Decision {
+            var i = inputs(minutesAfterArming: 180, onAC: onAC, idleWindow: .some(p.idleWindow(onAC: onAC)))
+            i.maxUnattended = p.maxUnattended(onAC: onAC)
+            return Policy.decide(i)
+        }
+        XCTAssertTrue(at(onAC: true).wantSleepDisabled)    // 3 h idle, plugged in: still held
+        XCTAssertFalse(at(onAC: false).wantSleepDisabled)  // unplugged: 30 min window long over
+    }
+
+    func testNoLimitIsOfferedOnACOnly() {
+        XCTAssertFalse(PowerProfile.idleChoicesBattery.contains(PowerProfile.noLimit))
+        XCTAssertFalse(PowerProfile.maxChoicesBattery.contains(PowerProfile.noLimit))
+        XCTAssertTrue(PowerProfile.idleChoicesAC.contains(PowerProfile.noLimit))
+        XCTAssertTrue(PowerProfile.maxChoicesAC.contains(PowerProfile.noLimit))
+        XCTAssertEqual(PowerProfile.maxChoicesBattery.max(), 24)
+    }
+
+    func testStoredValuesAreClampedToTheChoices() {
+        // An old "no limit" on battery becomes 24 h; odd values round down to an offered one.
+        let p = PowerProfile(idleMinutesBattery: 0, idleMinutesAC: 50, maxHoursBattery: 0, maxHoursAC: 3)
+        XCTAssertEqual(p.idleMinutesBattery, 240)
+        XCTAssertEqual(p.idleMinutesAC, 45)
+        XCTAssertEqual(p.maxHoursBattery, 24)
+        XCTAssertEqual(p.maxHoursAC, 2)
+        XCTAssertEqual(p.maxUnattended(onAC: false), 24 * 3600)
     }
 
     func testAnySessionCounts() { // Q7c

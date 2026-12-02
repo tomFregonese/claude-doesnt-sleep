@@ -49,6 +49,8 @@ public enum HoldReason: Equatable, Sendable {
     case claudeWorking(sessions: Int)
     /// Recent activity (Claude turn end, arming, lid open); held until the date.
     case recentActivity(until: Date)
+    /// The idle window has no limit (on AC, if chosen): held while armed, within Max unattended.
+    case noIdleLimit
 }
 
 public enum Status: Equatable, Sendable {
@@ -65,7 +67,8 @@ public enum Status: Equatable, Sendable {
 public struct Inputs: Sendable {
     public var armed: Bool
     public var now: Date
-    public var idleWindow: TimeInterval
+    /// nil = no limit: held while armed (still cut by `maxUnattended`).
+    public var idleWindow: TimeInterval?
     public var batteryFloor: Int
     /// Latest of: arming time, last time the lid was seen open (Q-A, Q9).
     public var lastUserActivity: Date?
@@ -86,7 +89,7 @@ public struct Inputs: Sendable {
     public var batteryLatched: Bool
     public var faults: Set<Fault>
 
-    public init(armed: Bool, now: Date, idleWindow: TimeInterval, batteryFloor: Int,
+    public init(armed: Bool, now: Date, idleWindow: TimeInterval?, batteryFloor: Int,
                 lastUserActivity: Date?, lidOpen: Bool, sessions: [SessionActivity],
                 onAC: Bool, batteryPercent: Int?, thermal: ThermalLevel,
                 batteryLatched: Bool, faults: Set<Fault>, lastWorkSeen: Date? = nil,
@@ -150,8 +153,9 @@ public enum Policy {
         for s in i.sessions where !s.isWorking {
             last = max(last ?? s.timestamp, s.timestamp)
         }
-        let deadline = working.isEmpty ? last.map { $0.addingTimeInterval(i.idleWindow) } : nil
-        let active = !limitReached && (!working.isEmpty || (deadline.map { i.now < $0 } ?? false))
+        let deadline = working.isEmpty ? i.idleWindow.flatMap { w in last.map { $0.addingTimeInterval(w) } } : nil
+        let windowOpen = i.idleWindow == nil || (deadline.map { i.now < $0 } ?? false)
+        let active = !limitReached && (!working.isEmpty || windowOpen)
 
         // Guards release the Mac whatever the activity.
         if latched {
@@ -171,6 +175,8 @@ public enum Policy {
             status = .holding(.claudeWorking(sessions: working.count))
         } else if active, let d = deadline {
             status = .holding(.recentActivity(until: d))
+        } else if active {
+            status = .holding(.noIdleLimit)
         } else {
             status = .waiting
         }

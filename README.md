@@ -2,7 +2,7 @@
 
 A small macOS menu bar app that keeps your Mac awake **with the lid closed** while Claude Code is working, and lets it sleep again once Claude has been idle for a while.
 
-> Status: early draft (0.1.0). Tested on an M1 Pro MacBook Pro, macOS 27. Expect rough edges.
+> Status: early draft (0.2.0). Tested on an M1 Pro MacBook Pro, macOS 27. Expect rough edges.
 
 Closing the lid normally puts a MacBook to sleep, whatever `caffeinate` says. The only switch that overrides it is the system-wide `SleepDisabled` setting (`pmset -a disablesleep 1`). Claude Doesn't Sleep turns that setting on only while Claude Code needs it, and turns it back off afterwards.
 
@@ -12,8 +12,16 @@ Closing the lid normally puts a MacBook to sleep, whatever `caffeinate` says. Th
 - **Follows Claude Code.** A Claude Code plugin reports each session's activity:
   - a turn in progress keeps the Mac awake, however long it runs;
   - so does a command running in the background;
-  - once every session is idle and its commands have finished, an **idle window** (30 min by default) starts, after which the Mac may sleep.
-- **Max unattended limit.** Never holds the Mac more than 2 h (configurable, or no limit) after the last sign of life from Claude or from you. This stops a forgotten background command, such as a dev server, from keeping the Mac awake all night.
+  - once every session is idle and its commands have finished, an **idle window** starts, after which the Mac may sleep.
+- **Max unattended limit.** Never holds the Mac more than a set time after the last sign of life from Claude or from you. This stops a forgotten background command, such as a dev server, from keeping the Mac awake all night.
+- **Battery and AC settings.** The idle window and the max unattended limit are set separately on battery and on AC:
+
+  | | On battery | On AC |
+  |---|---|---|
+  | Idle window | 5 min to 4 h (default 30 min) | same, or no limit (default 1 h) |
+  | Max unattended | 1 h to 24 h (default 2 h) | same, or no limit (default 8 h) |
+
+  Unplugging applies the battery settings at once. Hover over a setting in the menu for details.
 - **Several sessions.** The Mac stays awake while any session is active.
 - **Arming and opening the lid** both restart the idle window.
 - **Turns the screen off** when the lid closes, unless an external display is connected. Your lock-screen setting then applies as usual: the app never changes it.

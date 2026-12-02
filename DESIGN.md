@@ -84,9 +84,18 @@ A session file whose process is gone is deleted.
 
 **Active** means:
 - at least one session is working (holds indefinitely), or
-- the idle window (30 min by default) has not run out. It starts from the latest of: arming, the lid last seen open, the last time a session was seen working, an idle session's last update. Starting from the end of the work matters: a 40-minute command must not be followed by immediate sleep.
+- the idle window has not run out, or it has no limit. It starts from the latest of: arming, the lid last seen open, the last time a session was seen working, an idle session's last update. Starting from the end of the work matters: a 40-minute command must not be followed by immediate sleep.
 
-**Max unattended** (2 h by default, or no limit): never hold more than this long after the last sign of life from Claude (any hook) or from the user (arming, lid open). It cuts background commands and the idle window, so a forgotten dev server cannot keep the Mac awake all night.
+**Max unattended**: never hold more than this long after the last sign of life from Claude (any hook) or from the user (arming, lid open). It cuts background commands and the idle window, so a forgotten dev server cannot keep the Mac awake all night.
+
+**Battery and AC.** Both settings are chosen separately for each power source (`PowerProfile`), and the controller passes the ones for the current source to the policy, so unplugging applies the battery values at once.
+
+| | Battery | AC |
+|---|---|---|
+| Idle window | 5 min to 4 h, default 30 min | same or no limit, default 1 h |
+| Max unattended | 1 h to 24 h, default 2 h | same or no limit, default 8 h |
+
+No limit is offered on AC only. An idle window with no limit holds while armed, still within max unattended. Settings stored before 0.2.0 (one value of each) are copied to both columns.
 
 **Guards**, any one releases the Mac:
 
@@ -143,7 +152,7 @@ Menu bar: the character in monochrome pixel art (template image, 16 or 24 pt), d
 
 App icon (Finder, Dock): the same character in colour, holding a steaming mug, on a dark rounded square. `make-icon` renders it from `PixelArt.swift` at build time.
 
-Settings (stored in `UserDefaults`): idle window, max unattended, battery floor, menu bar icon size, launch at login.
+Settings (stored in `UserDefaults`): idle window and max unattended (battery and AC, side by side, the column in use marked with a dot), battery floor, menu bar icon size, launch at login. Every setting and diagnostic line explains itself on hover.
 
 Every change of state and of `SleepDisabled` is logged with `os.Logger`, subsystem `io.github.tomfregonese.claude-doesnt-sleep`.
 
@@ -184,7 +193,7 @@ sudoers rule (`<user>` is the user who installs):
 ```
 claude-doesnt-sleep/
 ├── Package.swift                   # Swift package, macOS 14+
-├── Sources/DoesntSleepCore/        # pure logic: Policy, SessionFile, PixelArt, Release
+├── Sources/DoesntSleepCore/        # pure logic: Policy, PowerProfile, SessionFile, PixelArt, Release
 ├── Sources/MakeIcon/               # build tool: renders the app icon from the pixel art
 ├── Sources/ClaudeDoesntSleep/      # the app: probes, watchers, controller, menu, privileged setup
 ├── Tests/DoesntSleepCoreTests/     # unit tests of the pure logic
@@ -197,7 +206,7 @@ claude-doesnt-sleep/
 
 ## 11. Testing
 
-Unit tests cover the policy: idle window (including after long commands), several sessions, dead processes, battery guard and hysteresis, heat, lid, max unattended, and the icon artwork.
+Unit tests cover the policy: idle window (including after long commands and with no limit), battery and AC settings (unplugging, choices, migration), several sessions, dead processes, battery guard and hysteresis, heat, lid, max unattended, and the icon artwork.
 
 Unit tests also cover release parsing (version order, drafts, foreign download URLs).
 

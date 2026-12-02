@@ -13,14 +13,28 @@ enum Paths {
 struct Store {
     private let d = UserDefaults.standard
 
-    var idleMinutes: Int {
-        get { d.object(forKey: "idleMinutes") as? Int ?? 30 }                      // Q6 bis
-        nonmutating set { d.set(newValue, forKey: "idleMinutes") }
-    }
-    /// Unattended limit in hours (Q27); 0 = no limit.
-    var maxUnattendedHours: Int {
-        get { d.object(forKey: "maxUnattendedHours") as? Int ?? 2 }
-        nonmutating set { d.set(newValue, forKey: "maxUnattendedHours") }
+    /// Idle window and max unattended, on battery and on AC (Q31). 0 = no limit (AC only).
+    /// Before 0.2.0 there was one value of each (`idleMinutes`, `maxUnattendedHours`): it is copied to
+    /// both columns, so an update changes nothing until the user does.
+    var profile: PowerProfile {
+        get {
+            let def = PowerProfile.defaults
+            let oldIdle = d.object(forKey: "idleMinutes") as? Int
+            let oldMax = d.object(forKey: "maxUnattendedHours") as? Int
+            return PowerProfile(
+                idleMinutesBattery: d.object(forKey: "idleMinutesBattery") as? Int ?? oldIdle ?? def.idleMinutesBattery,
+                idleMinutesAC: d.object(forKey: "idleMinutesAC") as? Int ?? oldIdle ?? def.idleMinutesAC,
+                maxHoursBattery: d.object(forKey: "maxHoursBattery") as? Int ?? oldMax ?? def.maxHoursBattery,
+                maxHoursAC: d.object(forKey: "maxHoursAC") as? Int ?? oldMax ?? def.maxHoursAC)
+        }
+        nonmutating set {
+            d.set(newValue.idleMinutesBattery, forKey: "idleMinutesBattery")
+            d.set(newValue.idleMinutesAC, forKey: "idleMinutesAC")
+            d.set(newValue.maxHoursBattery, forKey: "maxHoursBattery")
+            d.set(newValue.maxHoursAC, forKey: "maxHoursAC")
+            d.removeObject(forKey: "idleMinutes")
+            d.removeObject(forKey: "maxUnattendedHours")
+        }
     }
     var batteryFloor: Int {
         get { d.object(forKey: "batteryFloor") as? Int ?? 20 }                     // Q11

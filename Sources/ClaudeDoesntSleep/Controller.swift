@@ -41,13 +41,9 @@ final class Controller: ObservableObject {
     private var watchers: Watchers?
     private var timer: Timer?
 
-    var idleMinutes: Int {
-        get { store.idleMinutes }
-        set { store.idleMinutes = newValue; objectWillChange.send(); evaluate() }
-    }
-    var maxUnattendedHours: Int {
-        get { store.maxUnattendedHours }
-        set { store.maxUnattendedHours = newValue; objectWillChange.send(); evaluate() }
+    var profile: PowerProfile {
+        get { store.profile }
+        set { store.profile = newValue; objectWillChange.send(); evaluate() }
     }
     var batteryFloor: Int {
         get { store.batteryFloor }
@@ -194,18 +190,19 @@ final class Controller: ObservableObject {
         if sessions.contains(where: \.isWorking) { lastWorkSeen = now }
         let power = SystemProbe.power()
         let thermal = SystemProbe.thermal
+        let profile = store.profile
         let lastHook = (try? FileManager.default.attributesOfItem(atPath: Paths.hookHeartbeat.path))?[.modificationDate] as? Date
 
         if armed && lastHook == nil { faults.insert(.claudeHooksNotDetected) } else { faults.remove(.claudeHooksNotDetected) }
         if foreignHold { faults.insert(.sleepDisabledSetElsewhere) } else { faults.remove(.sleepDisabledSetElsewhere) }
 
         func inputs() -> Inputs {
-            Inputs(armed: armed, now: now, idleWindow: TimeInterval(store.idleMinutes * 60),
+            Inputs(armed: armed, now: now, idleWindow: profile.idleWindow(onAC: power.onAC),
                    batteryFloor: store.batteryFloor,
                    lastUserActivity: [store.armedAt, lastLidOpen].compactMap { $0 }.max(),
                    lidOpen: !lidClosed, sessions: sessions, onAC: power.onAC, batteryPercent: power.percent,
                    thermal: thermal, batteryLatched: batteryLatched, faults: faults, lastWorkSeen: lastWorkSeen, lastHookActivity: lastHook,
-                   maxUnattended: store.maxUnattendedHours > 0 ? TimeInterval(store.maxUnattendedHours * 3600) : nil)
+                   maxUnattended: profile.maxUnattended(onAC: power.onAC))
         }
         var d = Policy.decide(inputs())
         batteryLatched = d.batteryLatched
@@ -276,6 +273,7 @@ final class Controller: ObservableObject {
         case .disarmed: return "disarmed"
         case .holding(.claudeWorking): return "holding (Claude working)"
         case .holding(.recentActivity): return "holding (idle window)"
+        case .holding(.noIdleLimit): return "holding (no idle limit)"
         case .waiting: return "waiting (window over)"
         case .limitReached: return "released (max unattended)"
         case .problem(let p): return "problem (\(p))"
