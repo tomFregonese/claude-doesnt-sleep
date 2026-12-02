@@ -5,12 +5,14 @@ import SwiftUI
 struct ClaudeDoesntSleepApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var controller = Controller.shared
+    @ObservedObject private var updater = Updater.shared
 
     var body: some Scene {
         MenuBarExtra {
             MenuView().environmentObject(controller)
         } label: {
-            Image(nsImage: Icons.menuBar(controller.decision.status.icon, scale: controller.iconScale))
+            Image(nsImage: Icons.menuBar(controller.decision.status.icon, scale: controller.iconScale,
+                                         updateBadge: updater.updateAvailable))
         }
         .menuBarExtraStyle(.window)
     }

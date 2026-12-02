@@ -245,6 +245,16 @@ final class PixelArtTests: XCTestCase {
         }
     }
 
+    func testUpdateBadgeFitsEveryStateWithoutCoveringIt() { // Q32
+        for kind in [IconKind.cupSteaming, .cupStill, .sleeping, .dead] {
+            let plain = PixelArt.pixels(kind), badged = PixelArt.pixels(kind, updateBadge: true)
+            let added = badged.filter { plain[$0.key] == nil }
+            XCTAssertEqual(added.count, 6, "\(kind)")                       // the whole arrow is visible
+            XCTAssertTrue(added.values.allSatisfy { $0 == .update })
+            for (p, ink) in plain { XCTAssertEqual(badged[p], ink, "\(kind) \(p)") } // nothing hidden
+        }
+    }
+
     func testArmedIdleMugIsOnTheFloorAndWatched() {
         let a = PixelArt.pixels(.cupSteaming), b = PixelArt.pixels(.cupStill)
         XCTAssertEqual(a.values.filter { $0 == .steam }.count, 3)

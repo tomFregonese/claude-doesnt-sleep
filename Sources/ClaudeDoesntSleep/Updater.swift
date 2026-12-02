@@ -15,6 +15,7 @@ final class Updater: ObservableObject {
     }
 
     @Published private(set) var state: State = .idle
+    var updateAvailable: Bool { if case .available = state { return true } else { return false } }
     let currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
     private var timer: Timer?
 

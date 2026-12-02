@@ -21,7 +21,7 @@ Closing the lid normally puts a MacBook to sleep, whatever `caffeinate` says. Th
   | Idle window | 5 min to 4 h (default 30 min) | same, or no limit (default 1 h) |
   | Max unattended | 1 h to 24 h (default 2 h) | same, or no limit (default 8 h) |
 
-  Unplugging applies the battery settings at once. Hover over a setting in the menu for details.
+  Unplugging applies the battery settings at once. Click ⓘ next to a setting in the menu for details.
 - **Several sessions.** The Mac stays awake while any session is active.
 - **Arming and opening the lid** both restart the idle window.
 - **Turns the screen off** when the lid closes, unless an external display is connected. Your lock-screen setting then applies as usual: the app never changes it.
@@ -38,6 +38,7 @@ Menu bar icon:
 | Cup put down on the floor, character looking at it | Armed, not holding (idle window over, or max unattended reached): the Mac may sleep |
 | Empty hands, "z" | Off |
 | X eyes, "!" | Something needs attention (battery, heat, setup…): open the menu |
+| Small up arrow, top left (on any of the above) | A new version is available: open the menu and click **Update** |
 
 ## Install
 
@@ -55,7 +56,7 @@ Menu bar icon:
 
 ## Updates
 
-The app checks this repository's releases once a day (a single request to GitHub; nothing about you or your Mac is sent). When a new version is out, the menu shows **Update to x.y.z**: one click downloads it, checks it is this app with an intact signature, replaces the app in place and relaunches it, still armed if it was. **Check** in the menu looks right away.
+The app checks this repository's releases once a day (a single request to GitHub; nothing about you or your Mac is sent). When a new version is out, a small arrow appears on the menu bar icon and the menu shows **Update to x.y.z**: one click downloads it, checks it is this app with an intact signature, replaces the app in place and relaunches it, still armed if it was. **Check** in the menu looks right away.
 
 The Claude Code plugin is updated by Claude Code from its marketplace. To update it right away, run `/plugin`, open **Marketplaces** and update **claude-doesnt-sleep**.
 

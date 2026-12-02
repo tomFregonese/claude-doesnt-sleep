@@ -6,7 +6,7 @@ public enum PixelArt {
     public static let gridSize = 16
 
     public enum Ink: Sendable {
-        case body, eye, cup, coffee, steam, zzz, bang
+        case body, eye, cup, coffee, steam, zzz, bang, update
         /// Holes are left transparent in the monochrome (template) image.
         public var isHole: Bool { self == .eye }
 
@@ -20,6 +20,7 @@ public enum PixelArt {
             case .steam: return (0.60, 0.63, 0.65)
             case .zzz: return (0.49, 0.54, 0.65)
             case .bang: return (0.82, 0.27, 0.23)
+            case .update: return (0.20, 0.48, 0.92)
             }
         }
     }
@@ -28,7 +29,9 @@ public enum PixelArt {
         public let x: Int, y: Int
     }
 
-    public static func pixels(_ kind: IconKind) -> [Pixel: Ink] {
+    /// `updateBadge`: a small up arrow in the top-left corner, the only corner free in every state,
+    /// shown on top of any state while a new version is available (Q32).
+    public static func pixels(_ kind: IconKind, updateBadge: Bool = false) -> [Pixel: Ink] {
         var g: [Pixel: Ink] = [:]
         func rect(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ ink: Ink) {
             for i in x..<(x + w) { for j in y..<(y + h) { g[Pixel(x: i, y: j)] = ink } }
@@ -59,6 +62,9 @@ public enum PixelArt {
                 for (dx, dy) in [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)] { px(x0 + dx, 6 + dy, .eye) }
             }
             rect(13, 1, 2, 4, .bang); rect(13, 6, 2, 2, .bang)      // "!"
+        }
+        if updateBadge {
+            px(1, 0, .update); rect(0, 1, 3, 1, .update); rect(1, 2, 1, 2, .update)   // ↑
         }
         return g
     }

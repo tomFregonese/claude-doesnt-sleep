@@ -8,7 +8,7 @@ struct MenuView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(nsImage: Icons.color(c.decision.status.icon, scale: 3))
+                Image(nsImage: Icons.color(c.decision.status.icon, scale: 3, updateBadge: updater.updateAvailable))
                     .interpolation(.none)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Claude Doesn't Sleep").font(.headline)
@@ -17,9 +17,11 @@ struct MenuView: View {
                 }
             }
 
-            Toggle("Keep awake with the lid closed", isOn: Binding(get: { c.armed }, set: { c.setArmed($0) }))
-                .toggleStyle(.switch)
-                .help(Help.armed)
+            HStack {
+                Toggle("Keep awake with the lid closed", isOn: Binding(get: { c.armed }, set: { c.setArmed($0) }))
+                    .toggleStyle(.switch)
+                Info(Help.armed)
+            }
 
             if let error = c.setupError {
                 Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
@@ -33,17 +35,18 @@ struct MenuView: View {
                 Text("Small (16 pt)").tag(1.0)
                 Text("Large (24 pt)").tag(1.5)
             }
-            .help(Help.icon)
             Toggle("Launch at login", isOn: Binding(get: { c.launchAtLogin }, set: { c.launchAtLogin = $0 }))
-                .help(Help.login)
 
             Divider()
 
             VStack(alignment: .leading, spacing: 3) {
-                check("sudo rule (pmset disablesleep only)", c.snapshot.ruleWorks).help(Help.rule)
-                check("Boot reset of SleepDisabled", c.snapshot.bootResetInstalled).help(Help.bootReset)
-                check(hookText, c.snapshot.lastHook != nil).help(Help.plugin)
-                Text(detailsText).foregroundStyle(.secondary).help(Help.details)
+                check("sudo rule (pmset disablesleep only)", c.snapshot.ruleWorks)
+                check("Boot reset of SleepDisabled", c.snapshot.bootResetInstalled)
+                check(hookText, c.snapshot.lastHook != nil)
+                HStack(spacing: 4) {
+                    Text(detailsText).foregroundStyle(.secondary)
+                    Info(Help.details)
+                }
             }
             .font(.caption)
 
@@ -68,30 +71,36 @@ struct MenuView: View {
         let onAC = c.snapshot.power.onAC
         return Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
             GridRow {
-                Text("")
-                powerHeader("Battery", active: !onAC).help(Help.batteryColumn)
-                powerHeader("AC", active: onAC).help(Help.acColumn)
+                labelWithInfo("", Help.columns)
+                powerHeader("Battery", active: !onAC)
+                powerHeader("AC", active: onAC)
             }
             GridRow {
-                Text("Idle window").help(Help.idle)
-                choice(PowerProfile.idleChoicesBattery, \.idleMinutesBattery, label: minutes).help(Help.idle)
-                choice(PowerProfile.idleChoicesAC, \.idleMinutesAC, label: minutes).help(Help.idle)
+                labelWithInfo("Idle window", Help.idle)
+                choice(PowerProfile.idleChoicesBattery, \.idleMinutesBattery, label: minutes)
+                choice(PowerProfile.idleChoicesAC, \.idleMinutesAC, label: minutes)
             }
             GridRow {
-                Text("Max unattended").help(Help.maxUnattended)
-                choice(PowerProfile.maxChoicesBattery, \.maxHoursBattery, label: hours).help(Help.maxUnattended)
-                choice(PowerProfile.maxChoicesAC, \.maxHoursAC, label: hours).help(Help.maxUnattended)
+                labelWithInfo("Max unattended", Help.maxUnattended)
+                choice(PowerProfile.maxChoicesBattery, \.maxHoursBattery, label: hours)
+                choice(PowerProfile.maxChoicesAC, \.maxHoursAC, label: hours)
             }
             GridRow {
-                Text("Battery floor").help(Help.batteryFloor)
+                labelWithInfo("Battery floor", Help.batteryFloor)
                 Picker("Battery floor", selection: Binding(get: { c.batteryFloor }, set: { c.batteryFloor = $0 })) {
                     ForEach(Array(stride(from: 5, through: 50, by: 5)), id: \.self) { Text("\($0) %").tag($0) }
                 }
                 .labelsHidden()
                 .frame(width: 100)
-                .help(Help.batteryFloor)
                 Text("")
             }
+        }
+    }
+
+    private func labelWithInfo(_ title: String, _ help: String) -> some View {
+        HStack(spacing: 4) {
+            if !title.isEmpty { Text(title) }
+            Info(help)
         }
     }
 
@@ -116,6 +125,7 @@ struct MenuView: View {
             switch updater.state {
             case .available(let r):
                 Button("Update to \(r.version)") { updater.install() }.buttonStyle(.borderedProminent)
+                Info(Help.update)
             case .installing:
                 ProgressView().controlSize(.small)
                 Text("Updating…")
@@ -213,12 +223,29 @@ private enum Help {
     static let idle = "How long the Mac stays awake after Claude stops working: the end of its turn and of any command it is still running. It starts again whenever Claude works, you open the lid or you switch the app on. No limit (on AC): stays awake while the app is on, within Max unattended."
     static let maxUnattended = "Safety cap: never keep the Mac awake longer than this after the last sign of life from Claude (any activity) or from you (switching the app on, opening the lid). Stops a forgotten command, such as a dev server, from keeping the Mac awake all night. It overrides the idle window and running commands."
     static let batteryFloor = "On battery, let the Mac sleep when the charge drops below this level, even if Claude is working. Resumes when plugged in, or 5 % above the floor."
-    static let batteryColumn = "Settings used while the Mac runs on battery. The dot shows the column in use now. Unplugging applies them at once: if Claude has been idle longer than the battery idle window, the Mac may sleep right away."
-    static let acColumn = "Settings used while the Mac is plugged in. The dot shows the column in use now. No limit is offered on AC only."
-    static let icon = "Size of the character in the menu bar."
-    static let login = "Start the app when you log in. It starts switched off, whatever its state before."
-    static let rule = "Lets the app run exactly 'pmset -a disablesleep 0' and '1' without a password. Installed once, with your administrator password, the first time you switch the app on."
-    static let bootReset = "At startup, macOS resets the sleep setting, so a Mac that restarted while the app was on can still sleep."
-    static let plugin = "The Claude Code plugin tells the app when Claude is working. Install it with /plugin; it shows up after your next message to Claude."
-    static let details = "Live state: lid, power source and charge, the macOS SleepDisabled setting (1 = kept awake), and Claude sessions working / open."
+    static let columns = "Left column: used on battery. Right column: used when plugged in. The green dot shows the one in use now. Unplugging applies the battery settings at once: if Claude has been idle longer than the battery idle window, the Mac may sleep right away. No limit is offered on AC only."
+    static let update = "Downloads the new version from GitHub, checks it is this app with an intact signature, replaces the app and relaunches it, still switched on if it was. Until you click, the arrow in the menu bar icon reminds you."
+    static let details = "Checks: the sudo rule lets the app run exactly 'pmset -a disablesleep 0' and '1' without a password; the boot reset makes sure a Mac restarted while the app was on can still sleep; the Claude Code plugin tells the app when Claude is working. Last line, live state: lid, power source and charge, the macOS SleepDisabled setting (1 = kept awake), and Claude sessions working / open."
+}
+
+/// A small ⓘ that shows its explanation in a popover when clicked. Hover tooltips (`.help`) are
+/// not shown in a menu bar extra panel, so the help is one click away instead (Q31).
+private struct Info: View {
+    let text: String
+    @State private var shown = false
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Button { shown.toggle() } label: {
+            Image(systemName: "info.circle").foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $shown, arrowEdge: .trailing) {
+            Text(text)
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 280, alignment: .leading)
+                .padding(12)
+        }
+    }
 }

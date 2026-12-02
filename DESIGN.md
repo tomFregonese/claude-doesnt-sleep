@@ -149,10 +149,11 @@ Menu bar: the character in monochrome pixel art (template image, 16 or 24 pt), d
 | Armed, not holding (idle window over, or max unattended reached) | mug put down on the floor, character looking at it |
 | Disarmed | empty hands, eyes closed, "z" |
 | Problem: low battery, heat, `pmset` or sudoers failure, `SleepDisabled` mismatch, crash loop, hooks never seen | X eyes, "!" (red in colour) |
+| Update available (added to any state above) | small up arrow in the top-left corner, the only corner free in every state (blue in colour) |
 
 App icon (Finder, Dock): the same character in colour, holding a steaming mug, on a dark rounded square. `make-icon` renders it from `PixelArt.swift` at build time.
 
-Settings (stored in `UserDefaults`): idle window and max unattended (battery and AC, side by side, the column in use marked with a dot), battery floor, menu bar icon size, launch at login. Every setting and diagnostic line explains itself on hover.
+Settings (stored in `UserDefaults`): idle window and max unattended (battery and AC, side by side, the column in use marked with a dot), battery floor, menu bar icon size, launch at login. Every setting has an ⓘ that opens its explanation on click (hover tooltips are not shown in a menu bar extra panel).
 
 Every change of state and of `SleepDisabled` is logged with `os.Logger`, subsystem `io.github.tomfregonese.claude-doesnt-sleep`.
 
