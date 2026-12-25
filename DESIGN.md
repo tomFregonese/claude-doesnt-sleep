@@ -143,6 +143,8 @@ SIGTERM (logout, `launchctl bootout`) is handled like Quit: disarm, reset, clean
 
 Menu bar: the character in monochrome pixel art (template image, 16 or 24 pt), drawn in a single file (`PixelArt.swift`) so it can be replaced. In colour inside the menu.
 
+The character is a 16×16 grid. Scaled to 24 pt, each art pixel would be 1.5 pt, which is blurred on a standard 1x screen, so the 24 pt menu bar icon has its own artwork, redrawn on a 24×24 grid (1 pt per cell).
+
 | State | Icon |
 |---|---|
 | Holding the Mac | holding a steaming mug |

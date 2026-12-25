@@ -255,6 +255,17 @@ final class PixelArtTests: XCTestCase {
         }
     }
 
+    func testLargeArtworkMatchesTheSmallOne() { // Q33
+        let side = PixelArt.largeGridSize
+        for kind in [IconKind.cupSteaming, .cupStill, .sleeping, .dead] {
+            let plain = PixelArt.largePixels(kind), badged = PixelArt.largePixels(kind, updateBadge: true)
+            XCTAssertTrue(badged.keys.allSatisfy { (0..<side).contains($0.x) && (0..<side).contains($0.y) }, "\(kind)")
+            XCTAssertEqual(Set(plain.values), Set(PixelArt.pixels(kind).values), "\(kind)")   // same elements
+            for (p, ink) in plain { XCTAssertEqual(badged[p], ink, "\(kind) \(p)") }          // badge hides nothing
+            XCTAssertEqual(badged.count - plain.count, 12, "\(kind)")
+        }
+    }
+
     func testArmedIdleMugIsOnTheFloorAndWatched() {
         let a = PixelArt.pixels(.cupSteaming), b = PixelArt.pixels(.cupStill)
         XCTAssertEqual(a.values.filter { $0 == .steam }.count, 3)

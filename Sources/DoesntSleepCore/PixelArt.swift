@@ -68,4 +68,49 @@ public enum PixelArt {
         }
         return g
     }
+
+    // MARK: - Large menu bar size
+
+    /// The Large menu bar icon is 24 pt. Scaling the 16×16 art to it gives 1.5 pt per art pixel, which
+    /// blurs every edge on a standard 1x screen. This is the same character redrawn on a 24×24 grid,
+    /// 1 pt per cell. Any change to the artwork above has to be made here too.
+    public static let largeGridSize = 24
+
+    public static func largePixels(_ kind: IconKind, updateBadge: Bool = false) -> [Pixel: Ink] {
+        var g: [Pixel: Ink] = [:]
+        func rect(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ ink: Ink) {
+            for i in x..<(x + w) { for j in y..<(y + h) { g[Pixel(x: i, y: j)] = ink } }
+        }
+
+        // Body, arms, four legs.
+        rect(3, 7, 12, 9, .body)
+        rect(0, 10, 3, 3, .body)
+        rect(15, 10, 3, 3, .body)
+        for x in [3, 6, 10, 13] { rect(x, 16, 2, 3, .body) }
+
+        switch kind {
+        case .cupSteaming:
+            rect(5, 9, 2, 2, .eye); rect(11, 9, 2, 2, .eye)
+            rect(18, 9, 5, 6, .cup)
+            rect(18, 9, 5, 2, .coffee)
+            rect(19, 6, 2, 2, .steam); rect(21, 4, 2, 2, .steam); rect(19, 2, 2, 2, .steam)
+        case .cupStill:
+            rect(6, 11, 2, 2, .eye); rect(12, 11, 2, 2, .eye)
+            rect(18, 15, 5, 4, .cup)
+            rect(18, 15, 5, 1, .coffee)
+        case .sleeping:
+            rect(4, 11, 3, 1, .eye); rect(11, 11, 3, 1, .eye)
+            rect(17, 0, 6, 1, .zzz); rect(20, 1, 2, 1, .zzz); rect(19, 2, 2, 1, .zzz)
+            rect(18, 3, 2, 1, .zzz); rect(17, 4, 2, 1, .zzz); rect(17, 5, 6, 1, .zzz)
+        case .dead:
+            for x0 in [3, 10] {
+                for i in 0..<5 { rect(x0 + i, 9 + i, 1, 1, .eye); rect(x0 + 4 - i, 9 + i, 1, 1, .eye) }
+            }
+            rect(20, 1, 3, 7, .bang); rect(20, 9, 3, 3, .bang)
+        }
+        if updateBadge {
+            rect(2, 0, 1, 1, .update); rect(1, 1, 3, 1, .update); rect(0, 2, 5, 1, .update); rect(2, 3, 1, 3, .update)
+        }
+        return g
+    }
 }

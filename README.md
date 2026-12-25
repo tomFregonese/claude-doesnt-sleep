@@ -2,7 +2,7 @@
 
 A small macOS menu bar app that keeps your Mac awake **with the lid closed** while Claude Code is working, and lets it sleep again once Claude has been idle for a while.
 
-> Status: early draft (0.2.0). Tested on an M1 Pro MacBook Pro, macOS 27. Expect rough edges.
+> Status: early draft (0.2.1). Tested on an M1 Pro MacBook Pro, macOS 27. Expect rough edges.
 
 Closing the lid normally puts a MacBook to sleep, whatever `caffeinate` says. The only switch that overrides it is the system-wide `SleepDisabled` setting (`pmset -a disablesleep 1`). Claude Doesn't Sleep turns that setting on only while Claude Code needs it, and turns it back off afterwards.
 
